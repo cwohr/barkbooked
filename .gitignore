@@ -1,0 +1,14 @@
+# Database (holds real client data; each install makes its own)
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Editors and operating systems
+.vscode/
+.DS_Store
+Thumbs.db
