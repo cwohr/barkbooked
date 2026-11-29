@@ -1,0 +1,55 @@
+{% extends "client_layout.html" %}
+{% block title %}My Sessions | BarkBooked{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ client.full_name }}</h1>
+
+  <div class="page-head">
+    <h2>Upcoming Sessions</h2>
+    <a class="btn" href="{{ url_for('book') }}">Book a Session</a>
+  </div>
+
+  {% for s in sessions %}
+    <div class="card row wrap">
+      <span>{{ s.starts_at | fmt_datetime }}{% if s.dog %} &mdash; {{ s.dog }}{% endif %}{% if s.type %} &middot; {{ s.type }}{% endif %}</span>
+      <span class="row-actions">
+        <span class="badge {{ s.status }}">{{ s.status | capitalize }}</span>
+        {# Only a still-pending request can be cancelled; the form asks first #}
+        {% if s.status == 'requested' %}
+        <form method="post" action="{{ url_for('session_cancel', session_id=s.id) }}" class="inline"
+              data-confirm="Cancel your request{% if s.type %} for {{ s.type }}{% endif %} on {{ s.starts_at | fmt_datetime }}?">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="link-btn">Cancel request</button>
+        </form>
+        {% endif %}
+      </span>
+      {# A confirmed appointment can't be cancelled here, so say right on the card how to change it #}
+      {% if s.status == 'confirmed' %}
+        <p class="card-note">Need to change this appointment? {% if contact.phone or contact.email %}Contact {{ contact.name }} at {% if contact.phone %}<a href="tel:{{ contact.phone_digits }}">{{ contact.phone | fmt_phone }}</a>{% endif %}{% if contact.phone and contact.email %} or {% endif %}{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% endif %}.{% else %}Please contact {{ contact.name }}.{% endif %}</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">No upcoming sessions yet.</p>
+  {% endfor %}
+
+  <h2>Where Sessions Happen</h2>
+  <div class="card">
+    {% if client.address %}
+      <p>{{ contact.name }} comes to <strong>{{ client.address }}</strong>.</p>
+      {% if client.arrival_notes %}<p class="muted small">Arrival notes: {{ client.arrival_notes }}</p>{% endif %}
+      <p class="muted small">Moved, or is this wrong? Let {{ contact.name }} know{% if contact.phone %} at <a href="tel:{{ contact.phone_digits }}">{{ contact.phone | fmt_phone }}</a>{% endif %}.</p>
+    {% else %}
+      <p>{{ contact.name }} doesn't have your home address yet. Add it in the note when you book{% if contact.phone %}, or call <a href="tel:{{ contact.phone_digits }}">{{ contact.phone | fmt_phone }}</a>{% endif %}.</p>
+    {% endif %}
+  </div>
+
+  <h2>Your Dogs</h2>
+  {% for dog in dogs %}
+    <div class="card">
+      <strong>{{ dog.name }}</strong>
+      {% if dog.breed %}&middot; {{ dog.breed }}{% endif %}
+      {% if dog.birth_date %}&middot; born {{ dog.birth_date | fmt_date }}{% endif %}
+    </div>
+  {% else %}
+    <p class="muted">Your trainer hasn't added any dogs to your profile yet.</p>
+  {% endfor %}
+{% endblock %}

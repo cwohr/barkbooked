@@ -1,0 +1,20 @@
+{# Page frame for logged-in CLIENTS (the trainer's pages use layout.html). #}
+{% extends "base.html" %}
+{% block body %}
+<header class="topbar">
+  <strong>BarkBooked</strong>
+  <nav>
+    <a href="{{ url_for('client_home') }}" class="{{ 'active' if request.endpoint == 'client_home' }}">My Sessions</a>
+    <a href="{{ url_for('book') }}" class="{{ 'active' if request.endpoint == 'book' }}">Book a Session</a>
+    <a href="{{ url_for('logout') }}">Log out</a>
+    {% include "_mode_toggle.html" %}
+  </nav>
+</header>
+
+<main class="wide">
+  {% for message in get_flashed_messages() %}
+    <p class="flash">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

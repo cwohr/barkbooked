@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+{% block title %}{{ pretty }} | BarkBooked{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('calendar_view', month=month_param) }}">&larr; Back to calendar</a></p>
+  <h1>{{ heading }}</h1>
+
+  {% if errors %}
+    <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2>Availability</h2>
+  <div class="card">
+    {% if mode == 'closed' %}
+      <p><strong>Closed.</strong> Clients can't request times on this day.</p>
+
+    {% elif mode == 'custom' %}
+      <p><strong>Custom hours for this day.</strong>
+         <span class="muted">Your weekly schedule is ignored for this date only.</span></p>
+      {% for w in custom_rows %}
+        <div class="window-row">
+          <span>{{ w.start_time | fmt_hm }} &ndash; {{ w.end_time | fmt_hm }}</span>
+          {% if editable %}
+          <form method="post" action="{{ url_for('calendar_window_delete', day_str=iso, window_id=w.id) }}" class="inline"
+                data-confirm="Remove {{ w.start_time | fmt_hm }} - {{ w.end_time | fmt_hm }} from {{ pretty }}?">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="link-btn">Remove</button>
+          </form>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="muted">No hours set, so this day is effectively closed. Add a window below.</p>
+      {% endfor %}
+
+      {% if editable %}
+      <form method="post" action="{{ url_for('calendar_window_add', day_str=iso) }}" class="add-window">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label for="start_time">Start time</label>
+        <input type="time" id="start_time" name="start_time" required value="{{ form.start_time }}">
+        <label for="end_time">End time</label>
+        <input type="time" id="end_time" name="end_time" required value="{{ form.end_time }}">
+        <button type="submit" class="btn">Add Window</button>
+      </form>
+      {% endif %}
+
+    {% else %}
+      {% if windows %}
+        <p><strong>Using your weekly schedule</strong> <span class="muted">({{ weekday_name }}s)</span></p>
+        {% for w in windows %}<p>{{ w[0] | fmt_hm }} &ndash; {{ w[1] | fmt_hm }}</p>{% endfor %}
+      {% else %}
+        <p><strong>Not available.</strong> <span class="muted">Your weekly schedule has no hours on {{ weekday_name }}s.</span></p>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {% if editable %}
+  <div class="day-actions">
+    {% if mode != 'custom' %}
+      <form method="post" action="{{ url_for('calendar_customize', day_str=iso) }}" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn">Customize hours</button>
+      </form>
+    {% endif %}
+    {% if mode != 'closed' %}
+      <form method="post" action="{{ url_for('calendar_close', day_str=iso) }}" class="inline"
+            data-confirm="Close {{ pretty }}? Clients won't be able to request times that day. Sessions already booked are not cancelled.">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary">Close this day</button>
+      </form>
+    {% endif %}
+    {% if mode != 'weekly' %}
+      <form method="post" action="{{ url_for('calendar_reset', day_str=iso) }}" class="inline"
+            data-confirm="Go back to your weekly schedule for {{ pretty }}? Any changes to this day will be removed.">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary">Use weekly schedule</button>
+      </form>
+    {% endif %}
+  </div>
+  {% else %}
+    <p class="muted">This day has passed, so it can't be changed.</p>
+  {% endif %}
+
+  <h2>Sessions</h2>
+  {% for s in sessions %}
+    {% if s.status == 'requested' %}
+    {# Step 12: answer a request right here, without going back to the Dashboard #}
+    <div class="card row stripe-requested">
+      <span><a href="{{ url_for('session_detail', session_id=s.id) }}">{{ s.starts_at | fmt_time }} &ndash; {{ s.ends_at | fmt_time }} &mdash; {{ s.client }}{% if s.dog %} ({{ s.dog }}){% endif %}</a>{% if s.type %} &middot; {{ s.type }}{% endif %}{% if s.address %}<br><span class="muted small addr">{{ s.address }}</span>{% endif %}</span>
+      <span class="row-actions">
+        <span class="badge requested">Requested</span>
+        {% if s.starts_at > now %}
+        <form method="post" action="{{ url_for('session_accept', session_id=s.id) }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="back_day" value="{{ iso }}">
+          <button type="submit" class="btn btn-sm">Accept</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('session_decline', session_id=s.id) }}" class="inline"
+              data-confirm="Decline {{ s.client }}'s {{ s.type or 'session' }} on {{ s.starts_at | fmt_datetime }}? They'll see it as declined.">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="back_day" value="{{ iso }}">
+          <button type="submit" class="btn btn-secondary btn-sm">Decline</button>
+        </form>
+      </span>
+    </div>
+    {% else %}
+    <a class="card row link-card" href="{{ url_for('session_detail', session_id=s.id) }}">
+      <span>{{ s.starts_at | fmt_time }} &ndash; {{ s.ends_at | fmt_time }} &mdash; {{ s.client }}{% if s.dog %} ({{ s.dog }}){% endif %}{% if s.type %} &middot; {{ s.type }}{% endif %}{% if s.address %}<br><span class="muted small addr">{{ s.address }}</span>{% endif %}</span>
+      <span class="row-actions">
+        {% if s.has_notes %}<span class="badge notes">Notes &check;</span>{% endif %}
+        <span class="badge {{ s.status }}">{{ s.status | capitalize }}</span>
+      </span>
+    </a>
+    {% endif %}
+  {% else %}
+    <p class="muted">No sessions on this day.</p>
+  {% endfor %}
+{% endblock %}

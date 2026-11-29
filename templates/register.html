@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Register | BarkBooked{% endblock %}
+{% block body %}
+<div class="auth">
+  <header class="auth-art">
+    <h1 class="brand">BarkBooked</h1>
+    <p>Booking and client notes for in-home dog trainers. Request a time, get it confirmed, done.</p>
+  </header>
+  <div class="auth-form">
+  <div class="auth-mode">{% include "_mode_toggle.html" %}</div>
+<main class="card narrow">
+  {% if not client %}
+    {# Screen 1: just the invite code #}
+    <p class="steps-label">Step 1 of 2</p>
+    <h2>Create your client account</h2>
+    <p class="muted small">Your trainer gives you a one-time invite code. Enter it to get started.</p>
+
+    {% if errors %}
+      <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('register') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="step" value="code">
+      <label for="invite_code">Invite code</label>
+      <input type="text" id="invite_code" name="invite_code" required autocomplete="off" autofocus
+             placeholder="XXXX-XXXX" value="{{ form.invite_code }}">
+      <button type="submit">Check Code</button>
+    </form>
+  {% else %}
+    {# Screen 2: the code checked out, so greet them and finish the account #}
+    <p class="steps-label">Step 2 of 2</p>
+    <h2>Welcome, {{ client.full_name.split()[0] }}!</h2>
+    <p class="muted small">Your code <strong>{{ form.invite_code }}</strong> is good. Confirm your email and choose a password.</p>
+
+    {% if errors %}
+      <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('register') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="step" value="account">
+      <input type="hidden" name="invite_code" value="{{ form.invite_code }}">
+
+      <label for="email">Email (you'll log in with this)</label>
+      <input type="email" id="email" name="email" required autocomplete="email" value="{{ form.email }}"
+             {% if not on_file %}autofocus{% endif %} aria-describedby="email-hint">
+      <p class="hint" id="email-hint">{% if on_file %}This is the email your trainer has on file. Keep it, or change it to log in with a different one.{% else %}Your trainer didn't have an email on file, so type the one you'd like to log in with.{% endif %}</p>
+
+      <label for="password">Password (8+ characters)</label>
+      <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password"
+             {% if on_file %}autofocus{% endif %}>
+
+      <label for="confirm">Confirm password</label>
+      <input type="password" id="confirm" name="confirm" required minlength="8" autocomplete="new-password">
+
+      <button type="submit">Create Account</button>
+    </form>
+    <p class="muted small"><a href="{{ url_for('register') }}">Use a different code</a></p>
+  {% endif %}
+
+  <p class="muted small">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</main>
+  </div>
+</div>
+{% endblock %}

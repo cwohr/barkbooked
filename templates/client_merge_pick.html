@@ -1,0 +1,32 @@
+{# Merge step 1: choose the client to KEEP. This client (the duplicate) gets folded into it. #}
+{% extends "layout.html" %}
+{% block title %}Merge {{ client.full_name }} | BarkBooked{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('client_detail', client_id=client.id) }}">&larr; {{ client.full_name }}</a></p>
+  <h1>Merge {{ client.full_name }}</h1>
+  <p class="muted">Pick the client to keep. Everything from {{ client.full_name }} (dogs, sessions, and notes)
+     moves into that client, and you'll choose which name, email, and phone to keep on the next screen.
+     Nothing changes until you confirm.</p>
+
+  {% if suggestions %}
+    <h2>Possible duplicates</h2>
+    <p class="muted small">Strongest match first: the more things that match, the higher it's listed.</p>
+    {% for c, reasons in suggestions %}
+      <a class="card row link-card" href="{{ url_for('client_merge', client_id=client.id, into=c.id) }}">
+        <span class="who"><span class="avatar av{{ c.id % 3 }}">{{ c.full_name | initials }}</span>
+          <span><strong>{{ c.full_name }}</strong><br><span class="muted small">{{ c.email or 'no email' }} &middot; {{ c.phone | fmt_phone or 'no phone' }}</span></span></span>
+        <span class="tags"><span class="count-pill">{{ plural(reasons | length, 'match') | replace('matchs', 'matches') }}</span>{% for r in reasons %}<span class="tag">{{ r }}</span>{% endfor %}</span>
+      </a>
+    {% endfor %}
+  {% endif %}
+
+  <h2>Or choose any client</h2>
+  <form method="get" action="{{ url_for('client_merge', client_id=client.id) }}" class="card form-card">
+    <label for="into">Merge into</label>
+    <select id="into" name="into" required>
+      <option value="">Choose a client...</option>
+      {% for c in others %}<option value="{{ c.id }}">{{ c.full_name }}{% if c.email %} ({{ c.email }}){% endif %}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn">Next</button>
+  </form>
+{% endblock %}

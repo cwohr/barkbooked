@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block title %}Clients | BarkBooked{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Clients</h1>
+    <a class="btn" href="{{ url_for('client_new') }}">Add Client</a>
+  </div>
+
+  {# Step 12 (professor feedback): possible duplicates, the client with the MOST possible
+     duplicates on top. Each one links straight to Merge. #}
+  {% if duplicates %}
+    <details class="card dupes" open>
+      <summary><strong>Possible duplicates ({{ duplicates | length }} clients)</strong>
+        <span class="muted small">Most possible duplicates first. Nothing changes until you merge and confirm.</span></summary>
+      {% for g in duplicates %}
+        <div class="dupe-row">
+          <span class="who"><span class="avatar av{{ g.client.id % 3 }}">{{ g.client.full_name | initials }}</span>
+            <span><strong>{{ g.client.full_name }}</strong>
+              <span class="count-pill">{{ plural(g.matches | length, 'possible duplicate') }}</span><br>
+              <span class="muted small">{% for other, reasons in g.matches %}{{ other.full_name }} ({{ reasons | join(', ') }}){{ '; ' if not loop.last }}{% endfor %}</span></span></span>
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('client_merge', client_id=g.client.id) }}">Merge&hellip;</a>
+        </div>
+      {% endfor %}
+    </details>
+  {% endif %}
+
+  {% if clients %}
+    <table class="data">
+      <thead>
+        <tr><th>Client</th><th>Dog(s)</th><th>Email</th><th>Phone</th><th><span class="sr-only">Details</span></th></tr>
+      </thead>
+      <tbody>
+      {% for c in clients %}
+        <tr>
+          <td class="name"><span class="who"><span class="avatar av{{ c.id % 3 }}">{{ c.full_name | initials }}</span>{{ c.full_name }}</span></td>
+          <td data-label="Dogs">{{ c.dogs or '—' }}</td>
+          <td data-label="Email">{{ c.email or '—' }}</td>
+          <td data-label="Phone">{{ c.phone | fmt_phone or '—' }}</td>
+          <td><a href="{{ url_for('client_detail', client_id=c.id) }}">View</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No clients yet. Add your first client to get started.</p>
+  {% endif %}
+{% endblock %}

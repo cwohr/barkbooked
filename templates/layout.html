@@ -1,0 +1,25 @@
+{# Shared page frame for every logged-in page: top nav + flash messages. #}
+{% extends "base.html" %}
+{% block body %}
+<header class="topbar">
+  <strong>BarkBooked</strong>
+  <nav>
+    {# "active" underlines the tab for the section you're in #}
+    {% set ep = request.endpoint or '' %}
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep in ('dashboard', 'session_detail') }}">Dashboard</a>
+    <a href="{{ url_for('clients') }}" class="{{ 'active' if ep.startswith('client') or ep.startswith('dog') }}">Clients</a>
+    <a href="{{ url_for('calendar_view') }}" class="{{ 'active' if ep.startswith('calendar') }}">Calendar</a>
+    <a href="{{ url_for('availability') }}" class="{{ 'active' if ep == 'availability' }}">Settings</a>
+    <a href="{{ url_for('logout') }}">Log out</a>
+    {% include "_mode_toggle.html" %}
+  </nav>
+</header>
+
+<main class="wide">
+  {# flash() messages set in app.py show up here once, then disappear #}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="{{ 'error' if category == 'error' else 'flash' }}">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

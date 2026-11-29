@@ -1,0 +1,94 @@
+{% extends "layout.html" %}
+{% block title %}{{ client.full_name }} | BarkBooked{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('clients') }}">&larr; All clients</a></p>
+
+  <div class="page-head">
+    <div class="title-who"><span class="avatar lg av{{ client.id % 3 }}">{{ client.full_name | initials }}</span><h1>{{ client.full_name }}</h1></div>
+    <span class="row-actions">
+      <a class="btn btn-secondary" href="{{ url_for('client_merge', client_id=client.id) }}">Merge&hellip;</a>
+      <a class="btn btn-secondary" href="{{ url_for('client_edit', client_id=client.id) }}">Edit Client</a>
+    </span>
+  </div>
+
+  <div class="card">
+    <p><strong>Email:</strong> {{ client.email or '—' }}</p>
+    <p><strong>Phone:</strong> {{ client.phone | fmt_phone or '—' }}</p>
+    <p><strong>Address:</strong>
+      {% if client.address %}{{ client.address }}
+        &middot; <a href="{{ maps_url(client.address) }}" target="_blank" rel="noopener">Open in Maps<span class="sr-only"> (opens a new tab)</span></a>
+      {% else %}<span class="muted">No address yet.</span> <a href="{{ url_for('client_edit', client_id=client.id) }}">Add one</a>{% endif %}</p>
+    {% if client.arrival_notes %}<p><strong>Arrival notes:</strong> {{ client.arrival_notes }}</p>{% endif %}
+  </div>
+
+  <h2>Client portal access</h2>
+  <div class="card">
+    {% if client.user_id %}
+      <p>Registered. {{ client.full_name }} logs in as <strong>{{ login.email if login else '(unknown)' }}</strong>.</p>
+      {% if client.invite_code %}
+        <p>Give this one-time <strong>reset code</strong> to {{ client.full_name }}:</p>
+        <p><span class="code">{{ client.invite_code }}</span></p>
+        <p class="muted small">They set a new password at <strong>{{ reset_url }}</strong>. Their email stays the same. The code stops working once it's used.</p>
+        <form method="post" action="{{ url_for('client_reset_code', client_id=client.id) }}" class="inline"
+              data-confirm="Create a new reset code? The current code will stop working.">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary">New Code</button>
+        </form>
+      {% else %}
+        <p class="muted small">Forgot their password? Create a one-time reset code and give it to them.</p>
+        <form method="post" action="{{ url_for('client_reset_code', client_id=client.id) }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary">Create Reset Code</button>
+        </form>
+      {% endif %}
+    {% elif client.invite_code %}
+      <p>Give this one-time invite code to {{ client.full_name }}:</p>
+      <p><span class="code">{{ client.invite_code }}</span></p>
+      <p class="muted small">They register at <strong>{{ register_url }}</strong>. The code stops working once it's used.</p>
+      {# Replacing a code kills the old one, so it asks first #}
+      <form method="post" action="{{ url_for('client_invite', client_id=client.id) }}" class="inline"
+            data-confirm="Create a new invite code? The current code will stop working.">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary">New Code</button>
+      </form>
+    {% else %}
+      <p class="muted">No account yet. Create a one-time invite code so this client can register and book sessions.</p>
+      <form method="post" action="{{ url_for('client_invite', client_id=client.id) }}" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn">Create Invite Code</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="page-head">
+    <h2>Dogs</h2>
+    <a class="btn" href="{{ url_for('dog_new', client_id=client.id) }}">Add Dog</a>
+  </div>
+
+  {% for dog in dogs %}
+    <div class="card row">
+      <span>
+        <strong>{{ dog.name }}</strong>
+        {% if dog.breed %}&middot; {{ dog.breed }}{% endif %}
+        {% if dog.birth_date %}&middot; born {{ dog.birth_date | fmt_date }}{% endif %}
+      </span>
+      <span class="row-actions">
+        <a href="{{ url_for('dog_history', client_id=client.id, dog_id=dog.id) }}">History{% if dog.note_count %} ({{ dog.note_count }}){% endif %}</a>
+        <a href="{{ url_for('dog_edit', client_id=client.id, dog_id=dog.id) }}">Edit</a>
+      </span>
+    </div>
+  {% else %}
+    <p class="muted">No dogs added yet.</p>
+  {% endfor %}
+
+  <h2>Delete client</h2>
+  <div class="card danger-zone">
+    <p>Permanently deletes {{ client.full_name }}{% if counts.dogs or counts.sessions %} with {{ plural(counts.dogs, 'dog') }}, {{ plural(counts.sessions, 'session') }}, and {{ plural(counts.notes, 'note') }}{% endif %}{% if client.user_id %}, plus their login{% endif %}.
+       If this is a duplicate, use <a href="{{ url_for('client_merge', client_id=client.id) }}">Merge</a> instead so nothing is lost.</p>
+    <form method="post" action="{{ url_for('client_delete', client_id=client.id) }}" class="inline"
+          data-confirm="Delete {{ client.full_name }}{% if counts.dogs or counts.sessions %}, {{ plural(counts.dogs, 'dog') }}, {{ plural(counts.sessions, 'session') }}, and {{ plural(counts.notes, 'note') }}{% endif %}{% if client.user_id %}, and their login{% endif %}? This can't be undone.">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger">Delete Client</button>
+    </form>
+  </div>
+{% endblock %}

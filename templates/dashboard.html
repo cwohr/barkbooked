@@ -1,0 +1,95 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard | BarkBooked{% endblock %}
+{% block content %}
+  {# Step 12 (peer feedback): the date gets its own spot, and pending requests become a
+     bold alert instead of sharing one line with the date. #}
+  <div class="hero">
+    <p class="hero-date">{{ today_label }}</p>
+    <h1>{{ greeting }}, {{ first_name }}!</h1>
+    {% if pending %}
+      <a class="hero-alert" href="#pending">
+        <span class="hero-alert-num">{{ pending | length }}</span>
+        <span>request{{ 's' if pending | length != 1 }} waiting on you</span>
+        <span class="hero-alert-go">Review &rarr;</span>
+      </a>
+    {% elif today %}
+      <p class="hero-sub">{{ today | length }} session{{ 's' if today | length != 1 }} today. No requests waiting.</p>
+    {% else %}
+      <p class="hero-sub">You're all caught up.</p>
+    {% endif %}
+  </div>
+
+  {# Four color blocks; each jumps to its section below #}
+  <div class="tiles four">
+    <a class="tile t1{{ ' attention' if pending }}" href="#pending"><span class="num">{{ pending | length }}</span><span class="label">Pending requests</span></a>
+    <a class="tile t2" href="#today"><span class="num">{{ today | length }}</span><span class="label">Sessions today</span></a>
+    <a class="tile t4" href="#upcoming"><span class="num">{{ upcoming | length }}</span><span class="label">Next {{ upcoming_span }} days</span></a>
+    <a class="tile t3" href="#needs-notes"><span class="num">{{ needs_notes | length }}</span><span class="label">Need notes</span></a>
+  </div>
+
+  {# Requests come first: they're the only thing here that's waiting on the trainer #}
+  <h2 id="pending">Pending Requests</h2>
+  {% for s in pending %}
+    <div class="card row stripe-requested">
+      <span class="who"><span class="avatar av{{ loop.index0 % 3 }}">{{ s.client | initials }}</span>
+      <span>{{ s.starts_at | fmt_datetime }} &mdash; {{ s.client }}{% if s.dog %} ({{ s.dog }}){% endif %}{% if s.type %} &middot; {{ s.type }}{% endif %}
+        {% if s.address %}<br><span class="muted small addr">{{ s.address }}</span>{% endif %}
+        {% if s.request_note %}<br><span class="muted small">&ldquo;{{ s.request_note }}&rdquo;</span>{% endif %}</span></span>
+      <span class="row-actions">
+        <form method="post" action="{{ url_for('session_accept', session_id=s.id) }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm">Accept</button>
+        </form>
+        {# Declining tells the client "no", so it asks first #}
+        <form method="post" action="{{ url_for('session_decline', session_id=s.id) }}" class="inline"
+              data-confirm="Decline {{ s.client }}'s {{ s.type or 'session' }} on {{ s.starts_at | fmt_datetime }}? They'll see it as declined.">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary btn-sm">Decline</button>
+        </form>
+      </span>
+    </div>
+  {% else %}
+    <p class="muted">No pending requests.</p>
+  {% endfor %}
+
+  <h2 id="today">Today's Sessions</h2>
+  {% for s in today %}
+    <a class="card row link-card" href="{{ url_for('session_detail', session_id=s.id) }}">
+      <span>{{ s.starts_at | fmt_time }} &mdash; {{ s.client }}{% if s.dog %} ({{ s.dog }}){% endif %}{% if s.type %} &middot; {{ s.type }}{% endif %}{% if s.address %}<br><span class="muted small addr">{{ s.address }}</span>{% endif %}</span>
+      <span class="row-actions">
+        {% if s.has_notes %}<span class="badge notes">Notes &check;</span>{% endif %}
+        <span class="badge {{ s.status }}">{{ s.status | capitalize }}</span>
+      </span>
+    </a>
+  {% else %}
+    <p class="muted">No sessions scheduled today.</p>
+  {% endfor %}
+
+  {# Step 12: the week ahead, grouped by day #}
+  <h2 id="upcoming">Coming Up</h2>
+  {% for label, iso, day_sessions in upcoming_days %}
+    <h3 class="day-label"><a href="{{ url_for('calendar_day', day_str=iso) }}">{{ label }}</a></h3>
+    {% for s in day_sessions %}
+      <a class="card row link-card" href="{{ url_for('session_detail', session_id=s.id) }}">
+        <span>{{ s.starts_at | fmt_time }} &mdash; {{ s.client }}{% if s.dog %} ({{ s.dog }}){% endif %}{% if s.type %} &middot; {{ s.type }}{% endif %}{% if s.address %}<br><span class="muted small addr">{{ s.address }}</span>{% endif %}</span>
+        <span class="row-actions"><span class="badge {{ s.status }}">{{ s.status | capitalize }}</span></span>
+      </a>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No confirmed sessions in the next {{ upcoming_span }} days.</p>
+  {% endfor %}
+  <p class="small"><a href="{{ url_for('calendar_view') }}">See the full calendar &rarr;</a></p>
+
+  {% if needs_notes %}
+    <h2 id="needs-notes">Needs Notes</h2>
+    {% for s in needs_notes %}
+      <div class="card row">
+        <span>{{ s.starts_at | fmt_datetime }} &mdash; {{ s.client }}{% if s.dog %} ({{ s.dog }}){% endif %}{% if s.type %} &middot; {{ s.type }}{% endif %}</span>
+        <a class="btn btn-sm" href="{{ url_for('session_detail', session_id=s.id) }}">Add Notes</a>
+      </div>
+    {% endfor %}
+  {% else %}
+    <h2 id="needs-notes">Needs Notes</h2>
+    <p class="muted">Every past session has notes.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "client_layout.html" %}
+{% block title %}Book a Session | BarkBooked{% endblock %}
+{% block content %}
+  <h1>Book a Session</h1>
+  <p class="muted">Pick what you'd like to book, then a day and a time. This sends a request &mdash;
+     your trainer will confirm it.</p>
+
+  {% if errors %}
+    <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2>1. Appointment type</h2>
+  <div class="chips">
+    {% for t in types %}
+      <a class="chip{% if selected_type and selected_type.id == t.id %} active{% endif %}"
+         href="{{ url_for('book', type=t.id) }}">
+        <strong>{{ t.name }}</strong>
+        <span>{{ t.minutes }} min{% if t.once_per_dog %} &middot; one time per dog{% endif %}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if not selected_type %}
+    <p class="muted">Choose an appointment type to see open times.</p>
+
+  {% elif blocked_by_rule %}
+    <p class="muted">All of your dogs have already booked a {{ selected_type.name }}, which can only
+       be booked once per dog. Please choose a different appointment type.</p>
+
+  {% elif not days %}
+    <p class="muted">There are no open times for a {{ selected_type.name }} in the next {{ days_ahead }} days.
+       Please check back soon.</p>
+
+  {% else %}
+    <h2>2. Day</h2>
+    <div class="chips">
+      {% for d in days %}
+        <a class="chip small{% if selected_day and selected_day.iso == d.iso %} active{% endif %}"
+           href="{{ url_for('book', type=selected_type.id, date=d.iso) }}">{{ d.label }}</a>
+      {% endfor %}
+    </div>
+
+    <form method="post" action="{{ url_for('book') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="type_id" value="{{ selected_type.id }}">
+
+      <div class="card form-card">
+        <h2>3. Time on {{ selected_day.label }}</h2>
+        <label for="slot">Start time ({{ selected_type.minutes }}-minute appointment)</label>
+        <select id="slot" name="slot" required>
+          <option value="">Choose a time&hellip;</option>
+          {% for s in selected_day.slots %}
+            <option value="{{ s.value }}" {% if form.slot == s.value %}selected{% endif %}>{{ s.time_label }} &ndash; {{ s.end_label }}</option>
+          {% endfor %}
+        </select>
+
+        {% if has_dogs %}
+          <label for="dog_id">Which dog is this for?</label>
+          <select id="dog_id" name="dog_id" required>
+            <option value="">Choose a dog&hellip;</option>
+            {% for d in dogs %}
+              <option value="{{ d.id }}" {% if form.dog_id == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        {% else %}
+          <p class="muted small">Your trainer hasn't added a dog to your profile yet. You can still send a request.</p>
+        {% endif %}
+
+        <label for="note">Reason for visit / notes</label>
+        <textarea id="note" name="note" rows="3" maxlength="500"
+                  placeholder="e.g. Leash reactivity follow-up...">{{ form.note }}</textarea>
+
+        {% if client.address %}
+          <p class="hint">Session at your home: <strong>{{ client.address }}</strong></p>
+        {% else %}
+          <p class="hint">Your trainer doesn't have your home address yet. Please add it to the note above.</p>
+        {% endif %}
+        <button type="submit" class="btn">Request Session</button>
+        <p class="hint">Your trainer will confirm within 24 hours.</p>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

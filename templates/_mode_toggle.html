@@ -1,0 +1,11 @@
+{# Step 12: dark mode switch (each person's own choice, saved in their browser) #}
+<form method="post" action="{{ url_for('set_mode') }}" class="mode-toggle">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="mode" value="{{ 'light' if display_mode == 'dark' else 'dark' }}">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button type="submit" aria-pressed="{{ 'true' if display_mode == 'dark' else 'false' }}"
+          title="{{ 'Switch to light mode' if display_mode == 'dark' else 'Switch to dark mode' }}">
+    <span class="mode-icon" aria-hidden="true">{{ '&#9788;' | safe if display_mode == 'dark' else '&#9790;' | safe }}</span>
+    Dark mode<span class="mode-state">{{ ': On' if display_mode == 'dark' else ': Off' }}</span>
+  </button>
+</form>

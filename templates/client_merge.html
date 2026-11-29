@@ -1,0 +1,91 @@
+{# Merge step 2: choose what to keep, then confirm. `source` goes away; `target` stays. #}
+{% extends "layout.html" %}
+{% block title %}Merge Clients | BarkBooked{% endblock %}
+{% macro pick(field, label, src_value, tgt_value, display=None) %}
+  {# Keep the kept client's value, unless it's empty and the duplicate has one #}
+  {% set default = 'source' if (not tgt_value and src_value) else 'target' %}
+  {% set shown_src = (display(src_value) if display else src_value) or '' %}
+  {% set shown_tgt = (display(tgt_value) if display else tgt_value) or '' %}
+  {% if shown_src | lower == shown_tgt | lower %}
+  {# Both clients have the same value, so there's nothing to choose #}
+  <div class="merge-field">
+    <p><strong>{{ label }}:</strong> {{ shown_tgt or '(empty on both)' }} <span class="muted small">(same on both)</span></p>
+    <input type="hidden" name="{{ field }}" value="target">
+  </div>
+  {% else %}
+  <fieldset class="merge-field">
+    <legend>{{ label }}</legend>
+    <label class="choice"><input type="radio" name="{{ field }}" value="target" {% if default == 'target' %}checked{% endif %}>
+      <span>{{ (display(tgt_value) if display else tgt_value) or '(empty)' }}</span></label>
+    <label class="choice"><input type="radio" name="{{ field }}" value="source" {% if default == 'source' %}checked{% endif %}>
+      <span>{{ (display(src_value) if display else src_value) or '(empty)' }}</span></label>
+  </fieldset>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+  <p><a href="{{ url_for('client_merge', client_id=source.id) }}">&larr; Pick a different client</a></p>
+  <h1>Merge Clients</h1>
+
+  <div class="merge-pair">
+    <div class="card merge-side away">
+      <span class="badge declined">Goes away</span>
+      <p class="who"><span class="avatar av{{ source.id % 3 }}">{{ source.full_name | initials }}</span><strong>{{ source.full_name }}</strong></p>
+      <p class="muted small">{{ plural(source_dogs | length, 'dog') }} &middot; {{ plural(source_counts.sessions, 'session') }} &middot; {{ plural(source_counts.notes, 'note') }}
+        &middot; {{ 'has a login' if source_login else 'no login' }}</p>
+    </div>
+    <span class="merge-arrow" aria-hidden="true">&rarr;</span>
+    <div class="card merge-side keep">
+      <span class="badge confirmed">Kept</span>
+      <p class="who"><span class="avatar av{{ target.id % 3 }}">{{ target.full_name | initials }}</span><strong>{{ target.full_name }}</strong></p>
+      <p class="muted small">{{ plural(target_dogs | length, 'dog') }} &middot; {{ plural(target_counts.sessions, 'session') }} &middot; {{ plural(target_counts.notes, 'note') }}
+        &middot; {{ 'has a login' if target_login else 'no login' }}</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('client_merge_do', client_id=source.id, other_id=target.id) }}"
+        data-confirm="Merge {{ source.full_name }} into {{ target.full_name }}? {{ source.full_name }} will be removed. This can't be undone.">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+    <h2>Contact details to keep</h2>
+    <div class="card">
+      {{ pick('full_name', 'Name', source.full_name, target.full_name) }}
+      {{ pick('email', 'Email', source.email, target.email) }}
+      {{ pick('phone', 'Phone', source.phone, target.phone, display=fmt_phone) }}
+      {{ pick('address', 'Home address', source.address, target.address) }}
+      {{ pick('arrival_notes', 'Arrival notes', source.arrival_notes, target.arrival_notes) }}
+    </div>
+
+    {% if source_login and target_login %}
+      <h2>Login to keep</h2>
+      <div class="card">
+        <p class="muted small">Both have registered. The client will sign in with the one you keep; the other login is deleted.</p>
+        <fieldset class="merge-field">
+          <legend class="sr-only">Login</legend>
+          <label class="choice"><input type="radio" name="login" value="target" checked><span>{{ target_login.email }}</span></label>
+          <label class="choice"><input type="radio" name="login" value="source"><span>{{ source_login.email }}</span></label>
+        </fieldset>
+      </div>
+    {% elif source_login or target_login %}
+      <p class="muted small">The login <strong>{{ (source_login or target_login).email }}</strong> stays, so the client signs in the same way as before.</p>
+    {% endif %}
+
+    {% if source_dogs %}
+      <h2>{{ source.full_name }}'s dogs</h2>
+      <div class="card">
+        <p class="muted small">If the same dog was added twice, pick it so their sessions and notes end up in one history.</p>
+        {% for d in source_dogs %}
+          <label for="dog_{{ d.id }}"><strong>{{ d.name }}</strong>{% if d.breed %} &middot; {{ d.breed }}{% endif %}</label>
+          <select id="dog_{{ d.id }}" name="dog_{{ d.id }}">
+            <option value="new">Move over as a separate dog</option>
+            {% for t in target_dogs %}
+              <option value="{{ t.id }}" {% if dog_guess.get(d.id) == t.id %}selected{% endif %}>Same dog as {{ t.name }}{% if t.breed %} ({{ t.breed }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <button type="submit" class="btn">Merge Clients</button>
+    <a class="cancel" href="{{ url_for('client_detail', client_id=source.id) }}">Cancel</a>
+  </form>
+{% endblock %}

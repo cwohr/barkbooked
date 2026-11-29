@@ -1,0 +1,103 @@
+{% extends "layout.html" %}
+{% block title %}Availability | BarkBooked{% endblock %}
+{% block content %}
+  <h1>Settings</h1>
+
+  <h2>Look</h2>
+  <p class="muted">Pick the colors for the whole app. Your clients see the same look. Dark mode is separate: anyone can turn it on for their own screen with the Dark mode button at the top, and it works with either look.</p>
+  <form method="post" action="{{ url_for('settings_theme') }}" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="themes">
+      {% for key, t in themes.items() %}
+        <label class="theme-card">
+          <input type="radio" name="theme" value="{{ key }}" {% if key == theme %}checked{% endif %}>
+          <span class="tc">
+            <strong>{{ t.name }}</strong>
+            <span class="swatches">{% for c in t.swatches %}<i style="background: {{ c }}"></i>{% endfor %}</span>
+            <span class="muted small">{{ t.about }}</span>
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn">Save Look</button>
+  </form>
+
+  <h2>Contact info</h2>
+  <p class="muted">Shown to your clients next to their confirmed appointments, so they know how to
+     reach you if they need to make a change. Leave a box empty to hide it.</p>
+  <form method="post" action="{{ url_for('settings_contact') }}" class="card form-card">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+    <label for="phone">Phone</label>
+    <input type="tel" id="phone" name="phone" maxlength="40" value="{{ contact.phone }}">
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" maxlength="255" value="{{ contact.email }}">
+
+    <button type="submit" class="btn">Save Contact Info</button>
+  </form>
+
+  <h2>Weekly availability</h2>
+  <p class="muted">Set the weekly windows when you're open for sessions. Clients will only be
+     able to request times that fall inside these windows. These hours repeat every week &mdash; to change a single
+     day, use the <a href="{{ url_for('calendar_view') }}">Calendar</a>.</p>
+
+  {% if errors %}
+    <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2>Add a window</h2>
+  <form method="post" action="{{ url_for('availability') }}" class="card form-card">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+    <label for="day_of_week">Day</label>
+    <select id="day_of_week" name="day_of_week" required>
+      {% for value, label in day_choices %}
+        <option value="{{ value }}" {% if form.day_of_week == value|string %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="start_time">Start time</label>
+    <input type="time" id="start_time" name="start_time" required value="{{ form.start_time }}">
+
+    <label for="end_time">End time</label>
+    <input type="time" id="end_time" name="end_time" required value="{{ form.end_time }}">
+
+    <button type="submit" class="btn">Add Window</button>
+  </form>
+
+  <h2>Your week</h2>
+  {% for day_value, day_name, windows in week %}
+    <div class="card week-day">
+      <span class="day">{{ day_name }}</span>
+      <div class="windows">
+        {% for w in windows %}
+          <div class="window">
+            <span>{{ w.start_time | fmt_hm }} &ndash; {{ w.end_time | fmt_hm }}</span>
+            {# Deleting changes data, so it's a POST form with its own security token #}
+            <form method="post" action="{{ url_for('availability_delete', window_id=w.id) }}" class="inline"
+                  data-confirm="Remove {{ day_name }} {{ w.start_time | fmt_hm }} - {{ w.end_time | fmt_hm }}? This can't be undone.">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <button type="submit" class="link-btn">Remove</button>
+            </form>
+          </div>
+        {% else %}
+          <span class="muted">Not available</span>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+
+  <h2>Your password</h2>
+  <form method="post" action="{{ url_for('settings_password') }}" class="card form-card">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="current">Current password</label>
+    <input type="password" id="current" name="current" required autocomplete="current-password">
+    <label for="new">New password (8+ characters)</label>
+    <input type="password" id="new" name="new" required minlength="8" autocomplete="new-password">
+    <label for="confirm">Confirm new password</label>
+    <input type="password" id="confirm" name="confirm" required minlength="8" autocomplete="new-password">
+    <button type="submit" class="btn">Change Password</button>
+    <p class="hint">Forgot it completely? On the computer the app runs on, run <code>python reset_trainer_password.py</code> in the barkbooked_flask folder.</p>
+  </form>
+{% endblock %}

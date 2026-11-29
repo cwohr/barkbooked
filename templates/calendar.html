@@ -1,0 +1,50 @@
+{% extends "layout.html" %}
+{% block title %}Calendar | BarkBooked{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Calendar</h1>
+    <div class="month-nav">
+      <a class="btn btn-secondary" href="{{ url_for('calendar_view', month=prev_month) }}">&larr; Prev</a>
+      <strong>{{ title }}</strong>
+      <a class="btn btn-secondary" href="{{ url_for('calendar_view', month=next_month) }}">Next &rarr;</a>
+    </div>
+  </div>
+  <p class="muted small">Each day shows the hours that are really open. Click a day to close it or set
+     special hours for just that date &mdash; your weekly schedule in Settings stays the same.</p>
+
+  <table class="cal">
+    <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for week in grid %}
+      <tr>
+      {% for c in week %}
+        {% if not c.in_month %}
+          <td class="out"></td>
+        {% else %}
+          <td>
+            <a class="cal-cell{% if c.today %} today{% endif %}{% if c.past %} past{% endif %}"
+               href="{{ url_for('calendar_day', day_str=c.iso) }}">
+              <span class="cal-dow">{{ c.dow }}</span>
+              <span class="cal-num">{{ c.num }}</span>
+              {% if c.mode == 'closed' %}
+                <span class="cal-line cal-closed">Closed</span>
+              {% elif c.windows %}
+                <span class="cal-line cal-avail">
+                  {% for w in c.windows[:2] %}{{ w[0] | fmt_short }}&ndash;{{ w[1] | fmt_short }}{% if not loop.last %}, {% endif %}{% endfor %}
+                  {% if c.windows|length > 2 %}+{{ c.windows|length - 2 }} more{% endif %}
+                </span>
+              {% else %}
+                <span class="cal-line cal-none">&mdash;</span>
+              {% endif %}
+              {% if c.mode == 'custom' %}<span class="cal-line"><span class="cal-tag">custom</span></span>{% endif %}
+              {% if c.confirmed %}<span class="cal-line cal-count">{{ c.confirmed }} booked</span>{% endif %}
+              {% if c.requested %}<span class="cal-line cal-count req">{{ c.requested }} request{{ 's' if c.requested != 1 }}</span>{% endif %}
+            </a>
+          </td>
+        {% endif %}
+      {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

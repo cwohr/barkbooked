@@ -1,0 +1,60 @@
+{# One session: its details, plus the trainer's notes on what was worked on. Trainer-only. #}
+{% extends "layout.html" %}
+{% block title %}Session Notes | BarkBooked{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('calendar_day', day_str=s.starts_at[:10]) }}">&larr; {{ s.starts_at | fmt_datetime }}</a></p>
+
+  <div class="page-head">
+    <h1>{{ s.type or 'Session' }}</h1>
+    <span class="badge {{ s.status }}">{{ s.status | capitalize }}</span>
+  </div>
+
+  <div class="card">
+    <p><strong>When:</strong> {{ s.starts_at | fmt_datetime }} &ndash; {{ s.ends_at | fmt_time }}</p>
+    <p><strong>Client:</strong> <a href="{{ url_for('client_detail', client_id=s.client_id) }}">{{ s.client }}</a>
+      {% if s.client_phone %}&middot; <a href="tel:{{ s.client_phone }}">{{ s.client_phone | fmt_phone }}</a>{% endif %}</p>
+    <p><strong>Where:</strong>
+      {% if s.address %}{{ s.address }}
+        &middot; <a href="{{ maps_url(s.address) }}" target="_blank" rel="noopener">Open in Maps<span class="sr-only"> (opens a new tab)</span></a>
+      {% else %}<span class="muted">No address on file.</span> <a href="{{ url_for('client_edit', client_id=s.client_id) }}">Add one</a>{% endif %}</p>
+    {% if s.arrival_notes %}<p><strong>Arrival notes:</strong> {{ s.arrival_notes }}</p>{% endif %}
+    {% if s.dog %}
+      <p><strong>Dog:</strong> {{ s.dog }}{% if s.breed %} &middot; {{ s.breed }}{% endif %}
+         &middot; <a href="{{ url_for('dog_history', client_id=s.client_id, dog_id=s.dog_id) }}">Training history</a></p>
+    {% endif %}
+    {% if s.request_note %}<p><strong>Client's note:</strong> &ldquo;{{ s.request_note }}&rdquo;</p>{% endif %}
+  </div>
+
+  <h2>Session Notes</h2>
+  {% if not can_note %}
+    <p class="muted">Notes can be added once a session is confirmed.</p>
+  {% else %}
+    {% if errors %}
+      <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+    {% endif %}
+    <form method="post" class="card">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <fieldset class="checks">
+        <legend>What did you work on?</legend>
+        {% for c in categories %}
+          <label class="check"><input type="checkbox" name="categories" value="{{ c }}"
+            {% if c in form.categories %}checked{% endif %}> {{ c }}</label>
+        {% endfor %}
+      </fieldset>
+
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="7" maxlength="5000"
+                placeholder="What you covered, how the dog responded, homework for the owner...">{{ form.notes }}</textarea>
+      <p class="hint">Only you can see these notes. Clients never do.</p>
+
+      <button type="submit" class="btn">
+        {%- if s.status == 'confirmed' and started %}Save Notes &amp; Mark Completed
+        {%- else %}Save Notes{% endif -%}
+      </button>
+      {% if s.status == 'confirmed' and not started %}
+        <p class="hint">This session hasn't started yet. You can write prep notes now; it's marked completed when you save notes after it starts.</p>
+      {% endif %}
+    </form>
+  {% endif %}
+{% endblock %}

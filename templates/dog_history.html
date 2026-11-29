@@ -1,0 +1,45 @@
+{# One dog's training history: every confirmed/completed session with its notes. Trainer-only. #}
+{% extends "layout.html" %}
+{% block title %}{{ dog.name }}'s History | BarkBooked{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('client_detail', client_id=client.id) }}">&larr; {{ client.full_name }}</a></p>
+  <h1>{{ dog.name }}'s Training History</h1>
+  <p class="muted">{% if dog.breed %}{{ dog.breed }} &middot; {% endif %}{% if dog.birth_date %}born {{ dog.birth_date | fmt_date }} &middot; {% endif %}{{ past | length }} past session{{ '' if past | length == 1 else 's' }}</p>
+
+  {% if focus %}
+    <h2>Focus Areas</h2>
+    <div class="tags">
+      {% for name, count in focus %}<span class="tag">{{ name }} <strong>&times;{{ count }}</strong></span>{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if upcoming %}
+    <h2>Upcoming</h2>
+    {% for s in upcoming %}
+      <a class="card row link-card" href="{{ url_for('session_detail', session_id=s.id) }}">
+        <span>{{ s.starts_at | fmt_datetime }}{% if s.type %} &middot; {{ s.type }}{% endif %}</span>
+        <span class="badge confirmed">Confirmed</span>
+      </a>
+    {% endfor %}
+  {% endif %}
+
+  <h2>Past Sessions</h2>
+  {% for s in past %}
+    <div class="card">
+      <div class="page-head tight">
+        <strong>{{ s.starts_at | fmt_datetime }}{% if s.type %} &middot; {{ s.type }}{% endif %}</strong>
+        <a href="{{ url_for('session_detail', session_id=s.id) }}">{{ 'Edit notes' if s.has_notes else 'Add notes' }}</a>
+      </div>
+      {% if s.has_notes %}
+        {% if s.categories %}
+          <div class="tags">{% for c in s.categories | categories %}<span class="tag">{{ c }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if s.notes %}<p class="note-text">{{ s.notes }}</p>{% endif %}
+      {% else %}
+        <p class="muted">No notes yet.</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">No past sessions for {{ dog.name }} yet.</p>
+  {% endfor %}
+{% endblock %}

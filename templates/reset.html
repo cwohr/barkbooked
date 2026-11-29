@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Reset Password | BarkBooked{% endblock %}
+{% block body %}
+<div class="auth">
+  <header class="auth-art">
+    <h1 class="brand">BarkBooked</h1>
+    <p>Booking and client notes for in-home dog trainers. Request a time, get it confirmed, done.</p>
+  </header>
+  <div class="auth-form">
+  <div class="auth-mode">{% include "_mode_toggle.html" %}</div>
+<main class="card narrow">
+  <h2>Set a new password</h2>
+  <p class="muted small">Forgot your password? Ask your trainer for a one-time reset code, then enter it below.</p>
+
+  {% if errors %}
+    <ul class="error">{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('reset_password') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+    <label for="code">Reset code</label>
+    <input type="text" id="code" name="code" required autocomplete="off"
+           placeholder="XXXX-XXXX" value="{{ form.code }}">
+
+    <label for="password">New password (8+ characters)</label>
+    <input type="password" id="password" name="password" required minlength="8">
+
+    <label for="confirm">Confirm new password</label>
+    <input type="password" id="confirm" name="confirm" required minlength="8">
+
+    <button type="submit">Save New Password</button>
+  </form>
+
+  <p class="muted small">Remembered it? <a href="{{ url_for('login') }}">Log in</a></p>
+</main>
+  </div>
+</div>
+{% endblock %}
